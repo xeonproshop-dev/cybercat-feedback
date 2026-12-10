@@ -442,10 +442,12 @@ function submit(){
     return}
   lf.classList.remove('err');
   clearTimeout(cTimer);clearTimeout(oTimer);
-  if(A.vidguk!==lastSent('vidguk')&&(A.vidguk||SEQ.vidguk))queue('vidguk');
-  if(A.source_text!==lastSent('source_text')&&(A.source_text||SEQ.source_text))queue('source_text');
+  /* 010 (10.12): один запит замість двох. submit несе ВЕСЬ знімок A зі свіжим seq, тож окремо зберігати коментар
+     і чекати черги не треба — сервер відкине старші save за seq. Було: save коментаря → чекати → submit (2 виклики). */
+  pending={};clearTimeout(errTimer);
   sending=true;$('send').innerHTML='Надсилаємо…';render();
-  flush().then(function(){return post('submit',{zk:zk,k:k,answers:A,seq:nextSeq(),ts:new Date().toISOString()})}).then(function(){
+  post('submit',{zk:zk,k:k,answers:A,seq:nextSeq(),ts:new Date().toISOString()}).then(function(){
+    Object.keys(SEQ).forEach(function(f){SAVED[f]=Math.max(SAVED[f]||0,SEQ[f]);sentVal[f]=A[f]});
     sending=false;finished=true;store();track('vidguk_submit',{recommend:A.recommend,source:A.source.join(',')});
     $('send').innerHTML='Надіслати відгук '+ARROW;render();scrollTo({top:0,behavior:'smooth'});
   },function(){
